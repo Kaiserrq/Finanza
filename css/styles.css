@@ -161,6 +161,17 @@ main { max-width: 1040px; margin: 0 auto; padding: 4px 16px 24px; }
 .card-head h2 { margin: 0; }
 .card-label { display: block; font-size: .82rem; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
 
+/* ===== Bloc de notas ===== */
+.notes-list { display: grid; gap: 14px; }
+.note-section { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.note-title, .note-section textarea { display: block; width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); }
+.note-title { padding: 13px 14px 8px; font-weight: 700; }
+.note-section textarea { min-height: 190px; resize: vertical; padding: 8px 14px 14px; line-height: 1.65; }
+.note-title:focus, .note-section textarea:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.note-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--border); background: var(--surface); }
+.danger-text { color: var(--critical); }
+@media (min-width: 640px) { .notes-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* ===== Tarjeta principal (saldo) ===== */
 .hero-card {
   position: relative; overflow: hidden; isolation: isolate;

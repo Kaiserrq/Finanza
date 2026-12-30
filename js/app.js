@@ -69,6 +69,7 @@ function render() {
   renderTransactions();
   renderBudgets();
   renderReminders();
+  renderNotes();
   renderSettings();
   renderedDay = todayISO();
 }
@@ -244,6 +245,48 @@ function renderSettings() {
     .join('');
 }
 
+function renderNotes() {
+  const notes = store.alive(data.notes);
+  $('#notesList').innerHTML = notes.length
+    ? notes.map((note) => `<article class="note-section">
+        <label class="sr-only" for="note-title-${esc(note.id)}">Nombre de la sección</label>
+        <input class="note-title" id="note-title-${esc(note.id)}" data-note-id="${esc(note.id)}" data-note-field="title" value="${esc(note.title)}" maxlength="80" aria-label="Nombre de la sección">
+        <label class="sr-only" for="note-body-${esc(note.id)}">Contenido de ${esc(note.title || 'la sección')}</label>
+        <textarea id="note-body-${esc(note.id)}" data-note-id="${esc(note.id)}" data-note-field="body" maxlength="20000" placeholder="Escribe tus notas aquí…" aria-label="Contenido de ${esc(note.title || 'la sección')}">${esc(note.body)}</textarea>
+        <div class="note-foot"><span class="hint">Guardado automático</span><button class="link-btn danger-text" type="button" data-delete-note="${esc(note.id)}">Eliminar sección</button></div>
+      </article>`).join('')
+    : '<p class="empty"><span class="empty-ico">📝</span>Aún no tienes secciones.<br>Crea una para empezar a escribir.</p>';
+}
+
+$('#addNoteSection').addEventListener('click', () => {
+  const note = { id: store.uid(), title: 'Nueva sección', body: '', updatedAt: now(), deleted: false };
+  data.notes.push(note);
+  persist();
+  const title = document.querySelector(`[data-note-id="${CSS.escape(note.id)}"][data-note-field="title"]`);
+  title?.focus();
+  title?.select();
+});
+
+$('#notesList').addEventListener('input', (e) => {
+  const field = e.target.closest('[data-note-field]');
+  if (!field) return;
+  const note = data.notes.find((n) => n.id === field.dataset.noteId && !n.deleted);
+  if (!note) return;
+  note[field.dataset.noteField] = field.value;
+  note.updatedAt = now();
+  store.save(data);
+  scheduleSync();
+});
+
+$('#notesList').addEventListener('click', (e) => {
+  const button = e.target.closest('[data-delete-note]');
+  if (!button) return;
+  const note = data.notes.find((n) => n.id === button.dataset.deleteNote && !n.deleted);
+  if (!note || !confirm(`¿Eliminar la sección “${note.title || 'Sin título'}”?`)) return;
+  Object.assign(note, { deleted: true, updatedAt: now() });
+  persist();
+});
+
 // ===== Formulario de movimiento =====
 const dialog = $('#txDialog');
 const form = $('#txForm');
@@ -355,15 +398,15 @@ document.addEventListener('click', onTxActivate);
 document.addEventListener('keydown', onTxActivate);
 
 // ===== Navegación =====
-const TITLES = { resumen: 'Resumen', movimientos: 'Movimientos', presupuestos: 'Presupuestos', recordatorios: 'Recordatorios', ajustes: 'Ajustes' };
+const TITLES = { resumen: 'Resumen', movimientos: 'Movimientos', notas: 'Notas', presupuestos: 'Presupuestos', recordatorios: 'Recordatorios', ajustes: 'Ajustes' };
 function showView(name) {
   currentView = name;
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
   document.querySelectorAll('.nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   $('#pageTitle').textContent = TITLES[name];
-  $('.month-nav').style.visibility = name === 'ajustes' ? 'hidden' : '';
+  $('.month-nav').style.visibility = ['ajustes', 'notas'].includes(name) ? 'hidden' : '';
   closePicker();
-  $('#fab').hidden = name === 'ajustes';
+  $('#fab').hidden = ['ajustes', 'notas'].includes(name);
   $('#fab').setAttribute('aria-label', name === 'recordatorios' ? 'Agregar recordatorio' : 'Agregar movimiento');
   window.scrollTo({ top: 0 });
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
@@ -636,10 +679,11 @@ $('#importInput').addEventListener('change', async (e) => {
 
 $('#wipeBtn').addEventListener('click', () => {
   const where = user ? 'en TODOS tus dispositivos sincronizados' : 'de este dispositivo';
-  if (!confirm(`Esto borrará todos tus movimientos, presupuestos y recordatorios ${where}. ¿Seguro?`)) return;
+  if (!confirm(`Esto borrará todos tus movimientos, presupuestos, recordatorios y notas ${where}. ¿Seguro?`)) return;
   const t = now();
   for (const x of data.transactions) if (!x.deleted) Object.assign(x, { deleted: true, updatedAt: t });
   for (const r of data.reminders) if (!r.deleted) Object.assign(r, { deleted: true, updatedAt: t });
+  for (const n of data.notes) if (!n.deleted) Object.assign(n, { deleted: true, updatedAt: t });
   for (const k of Object.keys(data.budgets)) data.budgets[k] = { amount: 0, updatedAt: t };
   persist();
   toast('Datos borrados');

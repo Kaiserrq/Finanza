@@ -37,6 +37,7 @@ export function emptyData() {
     transactions: [],
     budgets: {},
     reminders: [],
+    notes: [],
     // Va aparte de `settings` (con su propio updatedAt): si una versión vieja de la app sube
     // datos sin este campo, la versión nueva conserva la hora elegida en vez de volver a las 9.
     notify: { hour: DEFAULT_NOTIFY_HOUR, updatedAt: 0 },
@@ -139,6 +140,22 @@ export function normalize(input, report = { invalid: 0 }) {
     }
   }
 
+  // Secciones del bloc de notas.
+  const notes = [];
+  if (Array.isArray(input.notes)) {
+    for (const n of input.notes) {
+      if (n && n.id && typeof n.title === 'string' && typeof n.body === 'string') {
+        notes.push({
+          id: String(n.id),
+          title: n.title.slice(0, 80),
+          body: n.body.slice(0, 20000),
+          updatedAt: +n.updatedAt || 0,
+          deleted: !!n.deleted,
+        });
+      } else report.invalid++;
+    }
+  }
+
   const budgets = {};
   if (input.budgets && typeof input.budgets === 'object') {
     for (const [k, v] of Object.entries(input.budgets)) {
@@ -162,7 +179,7 @@ export function normalize(input, report = { invalid: 0 }) {
     updatedAt: +n.updatedAt || 0,
   };
 
-  return { version: 2, settings, categories, transactions, budgets, reminders, notify };
+  return { version: 2, settings, categories, transactions, budgets, reminders, notes, notify };
 }
 
 // Elige la versión más reciente; si empatan, una regla fija para que todos los dispositivos coincidan.
@@ -195,6 +212,7 @@ export function merge(a, b) {
     transactions: mergeById(a.transactions, b.transactions).sort(byId),
     budgets,
     reminders: mergeById(a.reminders, b.reminders).sort(byId),
+    notes: mergeById(a.notes, b.notes).sort(byId),
     notify: newest(a.notify, b.notify),
   };
 }
