@@ -251,11 +251,42 @@ function renderNotes() {
     ? notes.map((note) => `<article class="note-section">
         <label class="sr-only" for="note-title-${esc(note.id)}">Nombre de la sección</label>
         <input class="note-title" id="note-title-${esc(note.id)}" data-note-id="${esc(note.id)}" data-note-field="title" value="${esc(note.title)}" maxlength="80" aria-label="Nombre de la sección">
-        <label class="sr-only" for="note-body-${esc(note.id)}">Contenido de ${esc(note.title || 'la sección')}</label>
-        <textarea id="note-body-${esc(note.id)}" data-note-id="${esc(note.id)}" data-note-field="body" maxlength="20000" placeholder="Escribe tus notas aquí…" aria-label="Contenido de ${esc(note.title || 'la sección')}">${esc(note.body)}</textarea>
-        <div class="note-foot"><span class="hint">Guardado automático</span><button class="link-btn danger-text" type="button" data-delete-note="${esc(note.id)}">Eliminar sección</button></div>
+        <div class="note-rows" data-note-rows="${esc(note.id)}" aria-label="Filas de ${esc(note.title || 'la sección')}">
+          ${(note.body ? note.body.split('\n') : (note.checkLines?.length ? [''] : [])).map((line, i) => `<div class="note-row ${note.checkedLines?.[i] ? 'checked' : ''}">
+            ${note.checkLines?.[i]
+              ? `<input class="note-check" type="checkbox" data-note-id="${esc(note.id)}" data-note-index="${i}" ${note.checkedLines?.[i] ? 'checked' : ''} aria-label="Marcar fila ${i + 1} como completada">`
+              : `<button class="note-check-toggle" type="button" data-enable-note-check="${esc(note.id)}" data-note-index="${i}" aria-label="Agregar casilla a la fila ${i + 1}" title="Agregar casilla">+</button>`}
+            <textarea class="note-line" rows="1" data-note-id="${esc(note.id)}" data-note-index="${i}" maxlength="20000" aria-label="Texto de la fila ${i + 1}">${esc(line)}</textarea>
+            <button class="note-remove" type="button" data-remove-note-line="${esc(note.id)}" data-note-index="${i}" aria-label="Eliminar fila ${i + 1}">×</button>
+          </div>`).join('')}
+          ${note.body || note.checkLines?.length ? '' : '<p class="note-empty hint">Agrega una fila para empezar.</p>'}
+        </div>
+        <div class="note-foot"><button class="link-btn note-add" type="button" data-add-note-line="${esc(note.id)}">+ Añadir fila</button><button class="link-btn danger-text" type="button" data-delete-note="${esc(note.id)}">Eliminar sección</button></div>
       </article>`).join('')
     : '<p class="empty"><span class="empty-ico">📝</span>Aún no tienes secciones.<br>Crea una para empezar a escribir.</p>';
+  $('#notesList').querySelectorAll('.note-line').forEach(resizeNoteLine);
+}
+
+function resizeNoteLine(field) {
+  field.style.height = 'auto';
+  field.style.height = `${Math.max(30, field.scrollHeight)}px`;
+}
+
+function replaceNoteLine(field, replacements, caretPosition = 0) {
+  const note = data.notes.find((n) => n.id === field.dataset.noteId && !n.deleted);
+  const section = field.closest('.note-section');
+  if (!note || !section) return;
+  const index = +field.dataset.noteIndex;
+  const lines = [...section.querySelectorAll('.note-line')].map((row) => row.value);
+  lines.splice(index, 1, ...replacements);
+  note.body = lines.join('\n');
+  note.checkLines.splice(index, 1, note.checkLines[index] === true, ...Array(replacements.length - 1).fill(false));
+  note.checkedLines.splice(index, 1, note.checkedLines[index] === true, ...Array(replacements.length - 1).fill(false));
+  note.updatedAt = now();
+  persist();
+  const next = document.querySelector(`.note-line[data-note-id="${CSS.escape(note.id)}"][data-note-index="${index + replacements.length - 1}"]`);
+  next?.focus();
+  next?.setSelectionRange(caretPosition, caretPosition);
 }
 
 $('#addNoteSection').addEventListener('click', () => {
@@ -267,15 +298,101 @@ $('#addNoteSection').addEventListener('click', () => {
   title?.select();
 });
 
-$('#notesList').addEventListener('input', (e) => {
-  const field = e.target.closest('[data-note-field]');
-  if (!field) return;
-  const note = data.notes.find((n) => n.id === field.dataset.noteId && !n.deleted);
-  if (!note) return;
-  note[field.dataset.noteField] = field.value;
+function saveNoteRows(note, section) {
+  const rows = [...section.querySelectorAll('.note-row')];
+  note.body = rows.map((row) => row.querySelector('.note-line').value).join('\n');
+  note.checkLines = rows.map((row, i) => note.checkLines?.[i] === true);
+  note.checkedLines = rows.map((row) => row.querySelector('.note-check')?.checked === true);
   note.updatedAt = now();
   store.save(data);
   scheduleSync();
+}
+
+$('#notesList').addEventListener('input', (e) => {
+  const field = e.target.closest('[data-note-field]');
+  const line = e.target.closest('.note-line');
+  if (field) {
+    const note = data.notes.find((n) => n.id === field.dataset.noteId && !n.deleted);
+    if (!note) return;
+    note[field.dataset.noteField] = field.value;
+    note.updatedAt = now();
+    store.save(data);
+    scheduleSync();
+  } else if (line) {
+    resizeNoteLine(line);
+    const note = data.notes.find((n) => n.id === line.dataset.noteId && !n.deleted);
+    const section = line.closest('.note-section');
+    if (note && section) saveNoteRows(note, section);
+  }
+});
+
+$('#notesList').addEventListener('keydown', (e) => {
+  const field = e.target.closest('.note-line');
+  if (!field || e.key !== 'Enter') return;
+  e.preventDefault();
+  const before = field.value.slice(0, field.selectionStart);
+  const after = field.value.slice(field.selectionEnd);
+  replaceNoteLine(field, [before, after]);
+});
+
+$('#notesList').addEventListener('paste', (e) => {
+  const field = e.target.closest('.note-line');
+  const text = e.clipboardData?.getData('text/plain') ?? '';
+  if (!field || !text.includes('\n')) return;
+  e.preventDefault();
+  const before = field.value.slice(0, field.selectionStart);
+  const after = field.value.slice(field.selectionEnd);
+  const parts = text.replace(/\r\n?/g, '\n').split('\n');
+  parts[0] = before + parts[0];
+  parts[parts.length - 1] += after;
+  replaceNoteLine(field, parts, parts[parts.length - 1].length - after.length);
+});
+
+$('#notesList').addEventListener('change', (e) => {
+  const checkbox = e.target.closest('.note-check');
+  if (!checkbox) return;
+  const note = data.notes.find((n) => n.id === checkbox.dataset.noteId && !n.deleted);
+  const section = checkbox.closest('.note-section');
+  if (note && section) {
+    checkbox.closest('.note-row').classList.toggle('checked', checkbox.checked);
+    saveNoteRows(note, section);
+  }
+});
+
+$('#notesList').addEventListener('click', (e) => {
+  const enableButton = e.target.closest('[data-enable-note-check]');
+  const addButton = e.target.closest('[data-add-note-line]');
+  const removeButton = e.target.closest('[data-remove-note-line]');
+  if (!enableButton && !addButton && !removeButton) return;
+  if (enableButton) {
+    const note = data.notes.find((n) => n.id === enableButton.dataset.enableNoteCheck && !n.deleted);
+    if (!note) return;
+    note.checkLines[+enableButton.dataset.noteIndex] = true;
+    note.updatedAt = now();
+    persist();
+    return;
+  }
+  const id = (addButton || removeButton).dataset.addNoteLine || removeButton.dataset.removeNoteLine;
+  const note = data.notes.find((n) => n.id === id && !n.deleted);
+  if (!note) return;
+  const lines = note.body ? note.body.split('\n') : [];
+  const enabled = [...(note.checkLines || [])];
+  const checked = [...(note.checkedLines || [])];
+  if (addButton) {
+    lines.push('');
+    enabled.push(false);
+    checked.push(false);
+  } else {
+    lines.splice(+removeButton.dataset.noteIndex, 1);
+    enabled.splice(+removeButton.dataset.noteIndex, 1);
+    checked.splice(+removeButton.dataset.noteIndex, 1);
+  }
+  note.body = lines.join('\n');
+  note.checkLines = enabled;
+  note.checkedLines = checked;
+  note.updatedAt = now();
+  persist();
+  if (addButton) document.querySelector(`.note-line[data-note-id="${CSS.escape(id)}"][data-note-index="${lines.length - 1}"]`)?.focus();
 });
 
 let deletingNoteId = null;

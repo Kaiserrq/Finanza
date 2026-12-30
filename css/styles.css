@@ -164,10 +164,21 @@ main { max-width: 1040px; margin: 0 auto; padding: 4px 16px 24px; }
 /* ===== Bloc de notas ===== */
 .notes-list { display: grid; gap: 14px; }
 .note-section { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
-.note-title, .note-section textarea { display: block; width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); }
+.note-title { display: block; width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); }
 .note-title { padding: 13px 14px 8px; font-weight: 700; }
-.note-section textarea { min-height: 190px; resize: vertical; padding: 8px 14px 14px; color: var(--text-2); font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif; font-size: 1rem; line-height: 1.75; letter-spacing: .01em; }
-.note-title:focus, .note-section textarea:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.note-rows { min-height: 190px; max-height: 360px; overflow: auto; padding: 8px 10px; }
+.note-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; align-items: start; gap: 7px; min-height: 31px; padding: 2px 5px; border-radius: 8px; }
+.note-row:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.note-row.checked { background: var(--accent-soft); }
+.note-check { width: 17px; height: 17px; min-height: 0; margin: 7px 0 0; padding: 0; border: 0; border-radius: 3px; background: transparent; accent-color: var(--accent); cursor: pointer; }
+.note-check-toggle { width: 22px; height: 22px; min-height: 22px; margin-top: 3px; padding: 0; border: 1px dashed var(--border); border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font-size: .9rem; line-height: 1; }
+.note-check-toggle:hover, .note-check-toggle:focus-visible { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.note-line { display: block; min-width: 0; width: 100%; min-height: 30px; margin: 0; padding: 3px 2px; border: 0; border-radius: 0; outline: 0; background: transparent; color: var(--text-2); font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif; font-size: .92rem; line-height: 1.45; letter-spacing: .01em; resize: none; overflow: hidden; }
+.note-row.checked .note-line { color: var(--muted); text-decoration: line-through; }
+.note-line:focus { box-shadow: inset 0 -1px var(--accent); }
+.note-remove { width: 26px; height: 26px; margin-top: 2px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; opacity: .55; }
+.note-remove:hover { color: var(--critical); background: var(--surface); opacity: 1; }
+.note-empty { padding: 0 8px; }
 .note-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--border); background: var(--surface); }
 .danger-text { color: var(--critical); }
 .note-delete-dialog { max-width: 420px; }

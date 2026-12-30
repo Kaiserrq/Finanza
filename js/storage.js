@@ -145,10 +145,19 @@ export function normalize(input, report = { invalid: 0 }) {
   if (Array.isArray(input.notes)) {
     for (const n of input.notes) {
       if (n && n.id && typeof n.title === 'string' && typeof n.body === 'string') {
+        const body = n.body.slice(0, 20000);
+        const bodyLineCount = body ? body.split('\n').length : 0;
+        const emptyRowCount = Math.min(1, Math.max(
+          Array.isArray(n.checkLines) ? n.checkLines.length : 0,
+          Array.isArray(n.checkedLines) ? n.checkedLines.length : 0,
+        ));
+        const lineCount = bodyLineCount || emptyRowCount;
         notes.push({
           id: String(n.id),
           title: n.title.slice(0, 80),
-          body: n.body.slice(0, 20000),
+          body,
+          checkLines: Array.from({ length: lineCount }, (_, i) => Array.isArray(n.checkLines) && n.checkLines[i] === true),
+          checkedLines: Array.from({ length: lineCount }, (_, i) => Array.isArray(n.checkedLines) && n.checkedLines[i] === true),
           updatedAt: +n.updatedAt || 0,
           deleted: !!n.deleted,
         });
