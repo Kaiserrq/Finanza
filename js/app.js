@@ -278,11 +278,24 @@ $('#notesList').addEventListener('input', (e) => {
   scheduleSync();
 });
 
+let deletingNoteId = null;
+const noteDeleteDialog = $('#noteDeleteDialog');
 $('#notesList').addEventListener('click', (e) => {
   const button = e.target.closest('[data-delete-note]');
   if (!button) return;
   const note = data.notes.find((n) => n.id === button.dataset.deleteNote && !n.deleted);
-  if (!note || !confirm(`¿Eliminar la sección “${note.title || 'Sin título'}”?`)) return;
+  if (!note) return;
+  deletingNoteId = note.id;
+  $('#noteDeleteTitle').textContent = `¿Eliminar “${note.title || 'Sin título'}”?`;
+  noteDeleteDialog.showModal();
+});
+
+$('#noteDeleteCancel').addEventListener('click', () => noteDeleteDialog.close());
+$('#noteDeleteConfirm').addEventListener('click', () => {
+  const note = data.notes.find((n) => n.id === deletingNoteId && !n.deleted);
+  noteDeleteDialog.close();
+  deletingNoteId = null;
+  if (!note) return;
   Object.assign(note, { deleted: true, updatedAt: now() });
   persist();
 });

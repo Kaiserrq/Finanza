@@ -166,10 +166,14 @@ main { max-width: 1040px; margin: 0 auto; padding: 4px 16px 24px; }
 .note-section { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
 .note-title, .note-section textarea { display: block; width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); }
 .note-title { padding: 13px 14px 8px; font-weight: 700; }
-.note-section textarea { min-height: 190px; resize: vertical; padding: 8px 14px 14px; line-height: 1.65; }
+.note-section textarea { min-height: 190px; resize: vertical; padding: 8px 14px 14px; color: var(--text-2); font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif; font-size: 1rem; line-height: 1.75; letter-spacing: .01em; }
 .note-title:focus, .note-section textarea:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
 .note-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--border); background: var(--surface); }
 .danger-text { color: var(--critical); }
+.note-delete-dialog { max-width: 420px; }
+.note-delete-dialog h2 { margin-bottom: 8px; }
+.note-delete-dialog p { margin: 0; color: var(--text-2); }
+.note-delete-dialog .dialog-actions { margin-top: 20px; }
 @media (min-width: 640px) { .notes-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ===== Tarjeta principal (saldo) ===== */
